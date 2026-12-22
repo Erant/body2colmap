@@ -434,6 +434,7 @@ class SplatRenderer:
         on_output: Optional[Callable[[str], None]] = None,
         on_fault: Optional[Callable[["RenderFault"], None]] = None,
         sh_degree: Optional[int] = None,
+        extra_args: Sequence[str] = (),
     ):
         """
         Initialize renderer.
@@ -477,6 +478,10 @@ class SplatRenderer:
                 binary clamps a value above the ply's own degree, so asking
                 for 3 of a degree-2 splat is not an error. Colour only: the
                 alpha is the same at every setting.
+            extra_args: Verbatim flags appended to every invocation, for the
+                binary's options this class has no parameter for (b2ctrain's
+                ``--occlude-mesh``, say). ``ConfidenceOptions.extra_args`` is
+                the same seam for the confidence flags alone.
         """
         if sh_degree is not None and not 0 <= int(sh_degree) <= 3:
             raise ValueError(f"sh_degree must be in 0..3, got {sh_degree!r}")
@@ -488,6 +493,7 @@ class SplatRenderer:
         self.on_output = on_output
         self.on_fault = on_fault
         self.sh_degree = None if sh_degree is None else int(sh_degree)
+        self.extra_args = [str(a) for a in extra_args]
 
         #: Raw per-pixel confidence maps (uint8, HxW) from the most recent
         #: :meth:`render_many`, or None. Only populated with
@@ -709,6 +715,7 @@ class SplatRenderer:
                 cmd += ["--sh-degree", str(self.sh_degree)]
             if self.confidence is not None:
                 cmd += self.confidence.to_args(bg_color)
+            cmd += self.extra_args
 
             env = dict(os.environ)
             if self.verbose:
